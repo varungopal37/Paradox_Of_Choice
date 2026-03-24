@@ -1,0 +1,71 @@
+---
+// PortalButton.astro
+// This is the main button. The logic is handled client-side in the script tag.
+---
+
+<button id="portal-button" class="brutalist-btn glitch-hover">
+  Take Me Somewhere Weird
+</button>
+
+<script>
+  let websites = [];
+  
+  // Fetch URLs from API on load
+  async function loadWebsites() {
+    try {
+      const response = await fetch('/api/urls');
+      if (response.ok) {
+        websites = await response.json();
+      }
+    } catch (e) {
+      console.error("Could not load websites", e);
+    }
+  }
+
+  function getUnseenWebsite() {
+    if (websites.length === 0) return null;
+
+    // Get visited URLs from localStorage
+    let visited = [];
+    try {
+      visited = JSON.parse(localStorage.getItem('visitedWeirdSites') || '[]');
+    } catch (e) {
+      visited = [];
+    }
+
+    // Filter out visited
+    let unseen = websites.filter(site => !visited.includes(site.url));
+
+    // If all seen, reset
+    if (unseen.length === 0) {
+      unseen = [...websites];
+      visited = [];
+      console.log("Resetting visited list");
+    }
+
+    // Pick random
+    const randomIndex = Math.floor(Math.random() * unseen.length);
+    const chosen = unseen[randomIndex];
+
+    // Mark as visited
+    visited.push(chosen.url);
+    localStorage.setItem('visitedWeirdSites', JSON.stringify(visited));
+
+    return chosen.url;
+  }
+
+  const btn = document.getElementById('portal-button');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const url = getUnseenWebsite();
+      if (url) {
+        window.open(url, '_blank');
+      } else {
+        alert("The portal is temporarily closed. Please try again later.");
+      }
+    });
+  }
+
+  // Load immediately
+  loadWebsites();
+</script>

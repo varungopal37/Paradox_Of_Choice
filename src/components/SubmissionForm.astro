@@ -1,0 +1,63 @@
+---
+// SubmissionForm.astro
+---
+
+<form id="submission-form" class="brutalist-form">
+  <div class="form-group">
+    <label for="url">Website URL</label>
+    <input type="url" id="url" name="url" required placeholder="https://example.com" />
+  </div>
+  
+  <div class="form-group">
+    <label for="title">Title (Optional)</label>
+    <input type="text" id="title" name="title" placeholder="What is it called?" />
+  </div>
+
+  <button type="submit" class="brutalist-btn glitch-hover" style="font-size: 1.2rem; padding: 1rem;">
+    Submit to the Void
+  </button>
+  <div id="status-message" class="status-message"></div>
+</form>
+
+<script>
+  const form = document.getElementById('submission-form') as HTMLFormElement;
+  const statusMsg = document.getElementById('status-message');
+
+  if (form && statusMsg) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData(form);
+      const data = {
+        url: formData.get('url'),
+        title: formData.get('title'),
+      };
+
+      try {
+        statusMsg.textContent = 'Submitting...';
+        statusMsg.className = 'status-message';
+
+        const response = await fetch('/api/submit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(data),
+        });
+
+        if (response.ok) {
+          statusMsg.textContent = 'Submission received. Awaiting moderation.';
+          statusMsg.className = 'status-message success';
+          form.reset();
+        } else {
+          const result = await response.json();
+          statusMsg.textContent = `Error: ${result.error || 'Failed to submit.'}`;
+          statusMsg.className = 'status-message error';
+        }
+      } catch (err) {
+        statusMsg.textContent = 'An error occurred. The void is closed.';
+        statusMsg.className = 'status-message error';
+      }
+    });
+  }
+</script>
